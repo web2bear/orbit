@@ -1,0 +1,25 @@
+{
+  "name": "orbit-visuals",
+  "productName": "Orbit",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Редактор сценариев и визуальных эффектов",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "start": "npm run build && electron .",
+    "portable": "npm run build && node portable.mjs",
+    "test": "npm run build && node tests/electron.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "electron": "44.10.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

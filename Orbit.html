@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit · Редактор сценария</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#f6f5fc;font:15px "Segoe UI",sans-serif;--accent:#b7a0ff;--line:#2c2b36;color-scheme:dark}
+header,section,.row,.actions,label,.slot{display:flex;align-items:center;gap:14px}
+header,label,.row{justify-content:space-between}
+header{padding:18px 4vw;border-bottom:1px solid var(--line)}
+.brand{font:bold 23px Arial;letter-spacing:3px;display:flex;align-items:center;gap:12px}
+.brand svg{color:var(--accent);width:38px;height:38px}
+button,input,select{font:inherit;color:inherit;border:1px solid #373640;border-radius:9px;padding:10px 14px;background:#1f1f29;min-width:0}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600}
+button:hover{border-color:var(--accent);filter:brightness(1.15)}
+.primary{background:var(--accent);color:#171023;border-color:transparent}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+main{width:92%;max-width:1540px;margin:30px auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26vw,395px);gap:24px;align-items:start}
+article,aside{background:#14141c;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#screen{position:relative;background:black;aspect-ratio:16/9;width:100%;display:grid;place-items:center;overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#screen:fullscreen canvas{width:min(100vw,177.77778vh)}
+#screen:fullscreen{cursor:none}
+.bar{padding:14px 18px}.bar b{font-size:15px}
+.icon{padding:9px;background:transparent;border-color:transparent}
+small,time{color:#aaa9ba;font-size:14px;font-variant-numeric:tabular-nums}
+.status{color:#77dfbc;font-size:12px;font-weight:600;letter-spacing:1px}
+.status:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px;vertical-align:1px}
+aside>div,#schedule{padding:20px 23px}aside>div+div{border-top:1px solid var(--line)}
+h2{font-size:18px;letter-spacing:-.3px;margin:0}h3{margin:0 0 17px;color:#acaaba;text-transform:uppercase;letter-spacing:1.6px;font-size:12px}
+output{color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;display:block;padding:0;width:100%;margin:16px 0 22px;height:5px;border:none;background:linear-gradient(to right,var(--accent) var(--pct),#34333e var(--pct));cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;background:#eeeaff;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #191824}
+.control:last-child input{margin-bottom:7px}
+#colors{display:flex;gap:12px;margin:18px 0 8px}#colors button{flex:1;height:35px;padding:0;border:0}
+#colors [aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+#schedule{margin-top:22px}.slot{padding:9px 0;border-top:1px solid var(--line)}#slots{margin-top:16px}
+button:disabled{opacity:.35;cursor:default}
+.slot{gap:6px;padding:7px 0}
+.slot .pick{display:grid;grid-template-columns:30px 80px 1fr 80px;gap:12px;flex:1;background:transparent;text-align:left;border-color:transparent;padding:11px}
+.slot .pick.active{background:#292239;border-color:#785fa9;color:#dbcaff}
+.pick span,#playing{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick span{min-width:0}
+.pick time,.pick small{font-size:13px;font-variant-numeric:tabular-nums}
+.pick time:last-child{text-align:right}
+.pick b{color:var(--accent)}
+.slot .icon{padding:7px}
+#slots{margin:10px 0;max-height:38vh;overflow:auto}
+#playing{max-width:24vw}
+#letters>label,#durationBox{margin-bottom:13px}
+#letters select{max-width:65%}
+#text{width:100%;margin-bottom:14px}
+#textColor{padding:2px;width:46px;height:32px;cursor:pointer}
+#durationBox{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0}
+#durationBox input{width:55px;padding:6px 3px;text-align:center;font-variant-numeric:tabular-nums}
+#durationBox div{display:flex;align-items:center;gap:3px}
+#flight select{max-width:78%}
+#layers{padding-bottom:10px}
+#layers+div{border:0;padding-top:6px}
+@media(min-width:941px){main>div:first-child{position:sticky;top:12px}}
+@media(max-width:680px){.slot .pick{grid-template-columns:22px 1fr;gap:4px}.slot .pick time{display:none}.slot .icon{padding:5px}#playing{max-width:42vw}}
+#add{background:none;color:var(--accent);border:0;padding:7px}
+select{font-size:14px;padding:7px}#notice{color:#ffbd93}
+@media(max-width:940px){main{grid-template-columns:1fr}header,.row,.actions{flex-wrap:wrap;gap:9px}.slot{gap:4px}aside>div,#schedule{padding:16px}time{display:none}}
+@media(max-width:550px){.brand{font-size:17px}header button{font-size:13px;padding:8px}.status,.bar small{display:none}.slot input{padding:7px 4px}.slot .icon{padding:5px}}
+#transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 10px}
+#transport button{padding:8px 12px}
+#transport label{gap:6px;cursor:pointer}
+#repeat{accent-color:var(--accent);width:16px;height:16px}
+#counter{margin-left:auto;font-variant-numeric:tabular-nums;color:#d0c4ff}
+#timeline{width:100%;height:5px;border:0;display:block;accent-color:var(--accent)}
+#timeline::-webkit-progress-bar{background:#353442;border-radius:4px}
+#timeline::-webkit-progress-value{background:var(--accent);border-radius:4px}
+</style>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40"><g transform="rotate(-35 20 20)"><ellipse cx="20" cy="20" rx="20" ry="8"/><ellipse cx="20" cy="20" rx="16" ry="13"/><circle cx="20" cy="20" r="6" fill="currentColor"/></g></svg>ORBIT</div>
+ <button id="exportOrbit" title="Перенести сценарий в приложение ORBIT">Экспорт .orbit</button>
+ <div class="actions"><time id="clock"></time><button id="black"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>Затемнить</button>
+ <button class="primary" id="stage"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v4m-5 0h10"/></svg>Окно для сцены</button></div>
+</header>
+<main>
+ <div>
+  <article>
+   <div id="screen"><canvas id="view" width="1280" height="720"></canvas></div>
+   <div class="row bar"><div class="actions"><span id="status" class="status">ПРОСМОТР</span><b id="playing"></b></div>
+   <div class="actions"><small>16 : 9</small><button class="icon" title="На весь экран" id="full"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></div>
+  </article>
+  <article id="schedule">
+   <div class="row"><h2>Сценарий</h2><div class="actions"><small id="total"></small><button id="add">＋ Добавить шаг</button></div></div>
+   <div id="transport">
+    <button id="start" class="primary">▶ Старт</button>
+    <button id="pause" disabled>Ⅱ Пауза</button>
+    <button id="stop" disabled>■ Стоп</button>
+    <label><input id="repeat" type="checkbox">По кругу</label>
+    <small id="counter"></small>
+   </div>
+   <progress id="timeline" value="0" max="1" aria-label="Ход сценария"></progress>
+   <div id="slots"></div><small>Слева — время от начала сценария, справа — длительность. Выбор шага меняет изображение на сцене.</small>
+  </article>
+  <p id="notice" role="status"></p>
+ </div>
+ <aside>
+  <div class="row" id="layers"><h2 id="stepTitle">Шаг 1</h2><button class="icon" id="reset" title="Сбросить оформление шага">↺ Сбросить стиль</button></div>
+  <div><div id="durationBox"><span>Длительность</span><div>
+    <input type="number" id="hours" aria-label="Часы" min="0" max="99"> :
+    <input type="number" id="minutes" aria-label="Минуты" min="0" max="59"> :
+    <input type="number" id="seconds" aria-label="Секунды" min="0" max="59">
+  </div></div></div>
+  <div id="letters">
+   <h3>01　Текст</h3>
+   <input id="text" type="text" aria-label="Текст шага" maxlength="160" placeholder="Без текста">
+   <label>Цвет текста<input type="color" id="textColor"></label>
+   <label>Шрифт<select id="font">
+    <option>Arial</option><option>Arial Black</option><option>Segoe UI</option><option>Impact</option><option>Georgia</option><option>Verdana</option><option>Courier New</option><option>Times New Roman</option>
+   </select></label>
+   <label>Эффект<select id="motion">
+    <option value="float">Плавание</option><option value="still">Без движения</option><option value="pulse">Пульсация</option>
+    <option value="shine">Световой блик</option><option value="focus">В фокусе</option>
+   </select></label>
+  </div>
+  <div id="shade">
+   <div class="row" style="margin-bottom:16px"><h3 style="margin:0">02　Затемнение</h3>
+    <label>Цвет<input type="color" id="shadeColor" style="padding:2px;width:46px;height:32px;cursor:pointer"></label>
+   </div>
+  </div>
+  <div><h3 style="margin:0">03　Фон</h3><div id="paletteBox" style="margin-top:16px"><div class="row"><span id="palette"></span></div><div id="colors"></div></div></div>
+  <div id="flight"><label style="margin-bottom:20px">Фон<select id="scene">
+   <option value="0">Космический тоннель</option>
+   <option value="1">Красный треугольник</option>
+   <option value="2">Жидкая абстракция</option>
+   <option value="5">Краска под микроскопом</option>
+   <option value="8">Комната без верха</option>
+   <option value="9">Жидкий хром</option>
+   <option value="12">Глаз на горизонте</option>
+   <option value="13">Лунный шёлк</option>
+   <option value="14">Полярное сияние</option>
+   <option value="20">YouTube · вкладка</option>
+   <option value="21">Локальное видео</option>
+  </select></label>
+  <div id="localPanel" hidden>
+   <input type="file" id="localFile" accept="video/*" multiple hidden>
+   <button id="chooseFile" class="primary">Выбрать видео</button>
+   <button id="pauseFile" disabled>Пауза</button>
+   <p style="overflow-wrap:anywhere;margin:12px 0 6px" id="fileStatus" role="status">Выберите один или несколько файлов</p>
+   <small id="playlistInfo">Случайный порядок · Повтор · Без звука</small>
+   <div id="fadePanel" hidden style="margin-top:16px">
+    <label for="fadeTime">Переход<output id="fadeValue"></output></label>
+    <input id="fadeTime" type="range" min="0.5" max="5" step="0.5">
+   </div>
+   <small id="fileWarning" role="status" style="color:#ffbd93;overflow-wrap:anywhere"></small>
+  </div>
+  <div id="youtube" hidden>
+   <label for="videoUrl">Ссылка на ролик</label>
+   <input type="url" id="videoUrl" placeholder="https://youtu.be/…" style="width:100%;margin:10px 0">
+   <button id="openVideo">1. Открыть YouTube ↗</button>
+   <p><small>Выключите звук вкладки и разверните видео клавишей F. Вернитесь в ORBIT и выберите только вкладку ролика. На сцену попадёт всё, что видно в ней, включая рекламу.</small></p>
+   <button id="shareVideo" class="primary">2. Выбрать вкладку</button>
+   <p style="margin-bottom:0"><small id="videoStatus" role="status"></small></p>
+  </div></div>
+ </aside>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const palettes=[
+ ['Сверхновая','#36ecff','#9150ff','#ff418d'],
+ ['Полярное сияние','#baff68','#11ffcd','#227cff'],
+ ['Солнечная буря','#fff190','#ff753b','#fa175f'],
+ ['Ультрафиолет','#ffc0ff','#d653ff','#533dff'],
+ ['Лунный свет','#ffffff','#badaff','#727bad']
+];
+const defaults={speed:55,bend:65,density:48,glow:75,size:68,drift:44,visible:90,palette:0,shadeColor:'#000000',transparency:75};
+const styleDefaults={...defaults,textColor:'#ffffff',font:'Arial',motion:'float',fadeTime:2};
+function makeStep(text,scene=1){
+ return {...styleDefaults,text,scene,duration:60,videoUrl:''};
+}
+function loadProject(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('orbit-scenario-v1'));
+  if(saved?.steps?.length)return saved;
+  const legacy=JSON.parse(localStorage.getItem('orbit-v1'));
+  if(legacy?.slots?.length){
+   const {slots,index,mode,...style}=legacy;
+   const start=slots.map(([time])=>{
+    const [h,m]=time.split(':').map(Number);
+    return h*3600+m*60;
+   });
+   const lengths=start.slice(1).map((next,i)=>(next-start[i]+86400)%86400||60);
+   const steps=slots.map(([,text],i)=>({...makeStep(text),...style,duration:lengths[i]??lengths.at(-1)??60}));
+   return {steps,index:index||0};
+  }
+ }catch{}
+ return {index:0,steps:[makeStep('ORBIT'),makeStep('ПРИЗМА',9),makeStep('ГОРИЗОНТ',12)]};
+}
+const project=loadProject();
+$('exportOrbit').onclick=()=>{
+ const data={format:'orbit',version:1,index:project.index,repeat:!!project.repeat,
+  steps:project.steps.map(step=>({...makeStep(''),...step,videos:[]}))};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');
+ link.href=url;link.download='Сценарий.orbit';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+ if(data.steps.some(step=>step.scene===21))$('notice').textContent='Браузер не передаёт пути к видео. Выберите ролики в приложении ORBIT и сохраните проект.';
+};
+let state=project.steps[project.index];
+const filesByStep=new WeakMap();
+function save(){
+ try{localStorage.setItem('orbit-scenario-v1',JSON.stringify(project))}
+ catch{$('notice').textContent='Браузер запрещает сохранять настройки. Они действуют до закрытия страницы.'}
+}
+function controls(group,items){
+ for(const [key,title] of items){
+  const box=document.createElement('div');box.className='control';
+  box.innerHTML='<label for="'+key+'">'+title+'<output></output></label><input id="'+key+'" type="range">';
+  $(group).append(box);
+  const input=$(key);
+  input.value=state[key];
+  input.oninput=event=>{
+   state[key]=+input.value;
+   input.style.setProperty('--pct',input.value+'%');
+   box.querySelector('output').value=input.value+'%';
+   if(event)save();
+  };
+ }
+}
+controls('flight',[['speed','Скорость'],['bend','Искривление'],['density','Детализация'],['glow','Свечение']]);
+$('scene').value=state.scene;
+$('scene').onchange=()=>{state.scene=+$('scene').value;syncVideoMode();palette(state.palette);renderSteps()};
+const lava=['Лава и лёд','#00a6df','#ffac03','#ff3303'];
+function scenePalette(index){return state.scene===2&&index===0?lava:palettes[index]}
+$('shadeColor').value=state.shadeColor;
+$('shadeColor').oninput=()=>{state.shadeColor=$('shadeColor').value;save()};
+controls('shade',[['transparency','Прозрачность слоя']]);
+controls('letters',[['size','Размер'],['drift','Амплитуда движения'],['visible','Время на экране']]);
+function palette(index){
+ state.palette=index;
+ $('palette').textContent=scenePalette(index)[0];
+ const first=$('colors').firstChild;
+ first.title=scenePalette(0)[0];first.setAttribute('aria-label',first.title);
+ first.style.background='linear-gradient(115deg,'+scenePalette(0).slice(1).join(',')+')';
+ Array.from($('colors').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ save();
+}
+palettes.forEach(([title,...colors],i)=>{
+ const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);
+ b.style.background='linear-gradient(115deg,'+colors.join(',')+')';
+ b.onclick=()=>palette(i);$('colors').append(b);
+});
+const durationKeys=['hours','minutes','seconds'];
+function formatTime(seconds){
+ return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function showDuration(){
+ formatTime(state.duration).split(':').forEach((value,i)=>$(durationKeys[i]).value=value);
+}
+for(const key of durationKeys){
+ $(key).onchange=()=>{
+  const values=durationKeys.map(id=>Math.min(+$(id).max,Math.max(0,Math.floor(+$(id).value))));
+  state.duration=Math.max(1,values[0]*3600+values[1]*60+values[2]);
+  showDuration();
+  let elapsed=0;
+  project.steps.forEach((step,i)=>{
+   const times=$('slots').children[i].querySelectorAll('time');
+   times[0].textContent=formatTime(elapsed);
+   times[1].textContent=formatTime(step.duration);
+   elapsed+=step.duration;
+  });
+  $('total').textContent='Всего '+formatTime(elapsed);
+  save();
+ };
+}
+function showMotion(){
+ $('drift').parentElement.hidden=state.motion==='still';
+ $('drift').previousElementSibling.firstChild.nodeValue=['shine','focus'].includes(state.motion)?'Интенсивность':'Амплитуда движения';
+}
+for(const key of ['text','textColor','font','motion']){
+ $(key).oninput=()=>{
+  state[key]=$(key).value;
+  if(key==='text')renderSteps();
+  if(key==='motion'){
+   showMotion();
+   if(transport==='preview')stepStart=performance.now();
+  }
+  save();
+ };
+}
+function showStep(){
+ $('stepTitle').textContent='Шаг '+(project.index+1);
+ showDuration();
+ for(const key of ['text','textColor','font','motion','scene','shadeColor','videoUrl'])$(key).value=state[key];
+ for(const input of document.querySelectorAll('aside input[type=range]')){
+  input.value=state[input.id];
+  input.oninput();
+ }
+ showMotion();
+ syncVideoMode();
+ palette(state.palette);
+ renderSteps();
+}
+$('reset').onclick=()=>{Object.assign(state,styleDefaults);showStep()};
+function selectStep(index,at=performance.now(),restart=false){
+ const next=project.steps[index];
+ if(state!==next||restart){
+  if(transport==='finished')setTransport('preview');
+  if(sourceVideo.srcObject&&state.videoUrl!==next.videoUrl)stopVideo();
+  project.index=index;
+  state=next;
+  loadPlaylist(filesByStep.get(state)||[]);
+  travel=0;
+  stepStart=at;
+  held=0;
+ }
+ showStep();
+}
+function insertStep(duplicate){
+ const next=duplicate?{...state}:makeStep('');
+ if(duplicate&&filesByStep.has(state))filesByStep.set(next,filesByStep.get(state));
+ project.steps.splice(project.index+1,0,next);
+ selectStep(project.index+1);
+ $('text').focus({preventScroll:true});$('text').select();
+}
+$('add').onclick=()=>insertStep(false);
+function moveStep(i,direction){
+ const steps=project.steps;
+ const [item]=steps.splice(i,1);
+ steps.splice(i+direction,0,item);
+ project.index=steps.indexOf(state);
+ $('stepTitle').textContent='Шаг '+(project.index+1);
+ renderSteps();save();
+}
+function removeStep(i){
+ const [removed]=project.steps.splice(i,1);
+ if(removed===state)selectStep(Math.min(i,project.steps.length-1));
+ else{
+  project.index=project.steps.indexOf(state);
+  $('stepTitle').textContent='Шаг '+(project.index+1);
+  renderSteps();save();
+ }
+}
+function renderSteps(){
+ $('slots').replaceChildren();
+ let offset=0;
+ project.steps.forEach((step,i)=>{
+  const row=document.createElement('div');row.className='slot';
+  row.innerHTML='<button class="pick"><b></b><time></time><span></span><time></time></button><button class="icon" title="Переместить выше">↑</button><button class="icon" title="Переместить ниже">↓</button><button class="icon" title="Дублировать шаг">⧉</button><button class="icon" title="Удалить шаг">✕</button>';
+  const [pick,up,down,copy,remove]=row.children;
+  const [number,start,label,duration]=pick.children;
+  number.textContent=String(i+1).padStart(2,'0');
+  start.textContent=formatTime(offset);
+  const sceneName=$('scene').querySelector('option[value="'+step.scene+'"]').textContent;
+  label.textContent=step.text||sceneName;
+  pick.title=sceneName;
+  duration.textContent=formatTime(step.duration);
+  offset+=step.duration;
+  pick.classList.toggle('active',step===state);
+  pick.setAttribute('aria-pressed',step===state);
+  pick.onclick=()=>selectStep(i);
+  up.disabled=i===0;down.disabled=i===project.steps.length-1;
+  up.onclick=()=>moveStep(i,-1);down.onclick=()=>moveStep(i,1);
+  copy.onclick=()=>{selectStep(i);insertStep(true)};
+  remove.disabled=project.steps.length===1;
+  remove.onclick=()=>removeStep(i);
+  $('slots').append(row);
+ });
+ $('total').textContent='Всего '+formatTime(offset);
+ $('playing').textContent=state.text||'Шаг '+(project.index+1);
+ const list=$('slots'),active=list.children[project.index];
+ const delta=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+ if(delta<0)list.scrollTop+=delta;
+ else if(delta+active.offsetHeight>list.clientHeight)list.scrollTop+=delta+active.offsetHeight-list.clientHeight;
+}
+function updateClock(){$('clock').textContent=new Date().toTimeString().slice(0,8)}
+updateClock();setInterval(updateClock,1000);
+let stepStart=performance.now(),held=0,transport='preview';
+const frozen=()=>transport==='paused'||transport==='finished';
+$('repeat').checked=!!project.repeat;
+$('repeat').onchange=()=>{project.repeat=$('repeat').checked;save()};
+function setTransport(mode){
+ transport=mode;
+ $('start').disabled=mode==='running';
+ $('start').textContent=mode==='paused'?'▶ Продолжить':'▶ Старт';
+ $('pause').disabled=mode!=='running';
+ $('stop').disabled=mode==='preview';
+ syncPlayback();
+ if(sourceVideo.srcObject){
+  if(frozen())sourceVideo.pause();
+  else sourceVideo.play().catch(()=>stopVideo());
+ }
+}
+$('start').onclick=()=>{
+ const now=performance.now();
+ if(transport==='paused')stepStart=now-held*1000;
+ else selectStep(0,now,true);
+ last=now;
+ setTransport('running');
+};
+$('pause').onclick=()=>{
+ held=scenarioTime(performance.now());
+ if(transport==='running')setTransport('paused');
+};
+$('stop').onclick=()=>{
+ setTransport('preview');
+ selectStep(0,performance.now(),true);
+};
+// Carry late frames across boundaries instead of accumulating timer drift.
+function scenarioTime(now){
+ if(frozen())return held;
+ let elapsed=Math.max(0,(now-stepStart)/1000);
+ if(transport!=='running'||elapsed<state.duration)return elapsed;
+ let index=project.index;
+ if(project.repeat){
+  const total=project.steps.reduce((sum,step)=>sum+step.duration,0);
+  elapsed%=total;
+ }
+ while(elapsed>=project.steps[index].duration){
+  elapsed-=project.steps[index].duration;
+  if(++index===project.steps.length){
+   if(!project.repeat){
+    if(project.index!==index-1)selectStep(index-1);
+    held=state.duration;
+    setTransport('finished');
+    return held;
+   }
+   index=0;
+  }
+ }
+ selectStep(index,now-elapsed*1000,true);
+ return elapsed;
+}
+let lastProgress=-Infinity;
+function showProgress(elapsed,now){
+ if(now-lastProgress<65)return;
+ lastProgress=now;
+ const playing=transport!=='preview';
+ const pos=playing?project.steps.slice(0,project.index).reduce((s,v)=>s+v.duration,0)+elapsed:0;
+ const total=project.steps.reduce((s,v)=>s+v.duration,0);
+ const label={preview:'Готово',running:'Шаг '+(project.index+1),paused:'Пауза',finished:'Завершено'}[transport];
+ const text=label+' · '+formatTime(Math.floor(pos));
+ if($('counter').textContent!==text)$('counter').textContent=text;
+ $('timeline').max=total;
+ $('timeline').value=pos;
+}
+</script>
+<script>
+const preview=$('view'),ctx=preview.getContext('2d',{alpha:false});
+const bloom=document.createElement('canvas'),blur=bloom.getContext('2d');
+bloom.width=320;bloom.height=180;
+const haze=document.createElement('canvas'),soft=haze.getContext('2d');
+haze.width=128;haze.height=72;
+const lights=new Map();
+const {sin,cos,PI,exp,min,max}=Math,tau=2*PI;
+const stars=Array.from({length:1050},()=>[Math.random()*tau,Math.random(),Math.random()**3]);
+let blackout=false,projector=null,output=null,travel=0,last=performance.now();
+$('black').onclick=()=>{
+ blackout=!blackout;
+ preview.style.visibility=blackout?'hidden':'visible';
+ if(output&&!projector.closed)output.canvas.style.visibility=preview.style.visibility;
+ $('black').lastChild.textContent=blackout?'Вернуть изображение':'Затемнить';
+};
+$('full').onclick=()=>$('screen').requestFullscreen();
+$('screen').ondblclick=()=>document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen();
+$('stage').onclick=()=>{
+ if(projector&&!projector.closed){projector.focus();return}
+ projector=window.open('','_blank','popup,width=1080,height=608');
+ if(!projector){$('notice').textContent='Разрешите всплывающие окна для этой страницы.';return}
+ const doc=projector.document;
+ doc.title='Orbit · Двойной щелчок — полный экран';
+ doc.body.style='margin:0;background:black;display:grid;place-items:center;height:100vh;overflow:hidden';
+ const surface=doc.createElement('canvas');surface.width=1920;surface.height=1080;
+ surface.style='width:min(100vw,177.77778vh);cursor:none';
+ surface.style.visibility=preview.style.visibility;
+ doc.body.append(surface);
+ output=surface.getContext('2d',{alpha:false});
+ doc.ondblclick=()=>doc.fullscreenElement?doc.exitFullscreen():doc.documentElement.requestFullscreen();
+ $('notice').textContent='Перенесите окно на второй монитор и дважды щёлкните по изображению для полного экрана.';
+ $('status').textContent='СЦЕНА';
+};
+const sourceVideo=document.createElement('video');
+sourceVideo.muted=true;
+sourceVideo.playsInline=true;
+$('videoUrl').value=state.videoUrl||'';
+function youtubeLink(value){
+ try{
+  const url=new URL(value.trim());
+  const host=url.hostname.replace(/^(www|m|music)\./,'');
+  if(!['http:','https:'].includes(url.protocol))return '';
+  const [,kind,slug]=url.pathname.split('/');
+  let id;
+  if(host==='youtu.be')id=kind;
+  if(host==='youtube.com')id=kind==='watch'?url.searchParams.get('v'):
+   ['shorts','live','embed'].includes(kind)?slug:null;
+  if(!id||!/^[-\w]{11}$/.test(id))return '';
+  const time=url.searchParams.get('t');
+  return 'https://www.youtube.com/watch?v='+id+(time&&/^[0-9hms]+$/.test(time)?'&t='+time:'');
+ }catch{return ''}
+}
+$('videoUrl').oninput=()=>{
+ const link=youtubeLink($('videoUrl').value);
+ if(link||!$('videoUrl').value){state.videoUrl=link;save()}
+};
+$('openVideo').onclick=()=>{
+ const link=youtubeLink($('videoUrl').value);
+ if(!link){$('videoStatus').textContent='Проверьте ссылку на отдельный ролик YouTube.';return}
+ state.videoUrl=link;save();
+ window.open(link,'_blank','noopener');
+};
+function stopVideo(message='Трансляция остановлена'){
+ const stream=sourceVideo.srcObject;
+ sourceVideo.srcObject=null;
+ stream?.getTracks().forEach(track=>track.stop());
+ $('shareVideo').textContent='2. Выбрать вкладку';
+ $('videoStatus').textContent=message;
+}
+let playlist=[],queue=[],localVideo=null,nextVideo=null;
+let paused=false,fadeDuration=0,blend=0;
+$('fadeTime').value=state.fadeTime??2;
+$('fadeTime').oninput=event=>{
+ const slider=$('fadeTime');
+ state.fadeTime=+slider.value;
+ slider.style.setProperty('--pct',(state.fadeTime-.5)/4.5*100+'%');
+ $('fadeValue').value=state.fadeTime.toLocaleString('ru')+' с';
+ if(event)save();
+};
+function takeFile(previous){
+ if(!queue.length){
+  queue=playlist.slice();
+  for(let i=queue.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [queue[i],queue[j]]=[queue[j],queue[i]];
+  }
+  if(queue.length>1&&queue[0]===previous)queue.push(queue.shift());
+ }
+ return queue.shift();
+}
+function loadClip(file){
+ const video=document.createElement('video');
+ video.file=file;
+ video.muted=true;
+ video.playsInline=true;
+ video.preload='auto';
+ video.onerror=()=>skipClip(video);
+ video.onloadedmetadata=()=>{
+  if(!video.videoWidth||!Number.isFinite(video.duration)||video.duration<=0)skipClip(video);
+ };
+ video.src=URL.createObjectURL(file);
+ return video;
+}
+function releaseClip(video){
+ if(!video)return;
+ video.onerror=video.onloadedmetadata=null;
+ video.pause();
+ URL.revokeObjectURL(video.src);
+ video.removeAttribute('src');
+ video.load();
+}
+function skipClip(video){
+ if(video!==localVideo&&video!==nextVideo)return;
+ $('fileWarning').textContent='Пропущен файл: '+video.file.name;
+ playlist=playlist.filter(file=>file!==video.file);
+ queue=queue.filter(file=>file!==video.file);
+ if(!playlist.length){
+  $('fileStatus').textContent='Нет доступных роликов. Попробуйте MP4 (H.264) или WebM.';
+  $('pauseFile').disabled=true;
+  $('playlistInfo').textContent='';
+  $('fadePanel').hidden=true;
+  return;
+ }
+ releaseClip(video);
+ if(video===localVideo)localVideo=nextVideo;
+ nextVideo=null;
+ prepareNext();
+}
+function syncPlayback(){
+ $('pauseFile').disabled=frozen()||!playlist.length;
+ $('pauseFile').textContent=paused?'Продолжить':'Пауза';
+ for(const video of [localVideo,nextVideo]){
+  if(!video)continue;
+  if(frozen()||paused||state.scene!==21||!playlist.length||(video===nextVideo&&!fadeDuration)){
+   video.pause();
+  }else if(video.paused&&!video.ended){
+   video.play().catch(error=>{if(error.name!=='AbortError')skipClip(video)});
+  }
+ }
+}
+function prepareNext(){
+ fadeDuration=blend=0;
+ localVideo.loop=playlist.length===1;
+ if(localVideo.loop&&localVideo.ended)localVideo.currentTime=0;
+ if(!localVideo.loop)nextVideo=loadClip(takeFile(localVideo.file));
+ $('fileStatus').textContent=localVideo.file.name;
+ $('fadePanel').hidden=localVideo.loop;
+ $('playlistInfo').textContent=localVideo.loop?'Повтор по кругу · Без звука':
+  playlist.length+' видео · Случайный порядок · Без звука';
+ syncPlayback();
+}
+function advancePlaylist(){
+ if(paused||!nextVideo||nextVideo.readyState<2||localVideo.readyState<2)return;
+ if(!fadeDuration){
+  // Leave a solo section even when two very short clips follow each other.
+  const duration=min(state.fadeTime,localVideo.duration*.4,nextVideo.duration*.4);
+  if(localVideo.duration-localVideo.currentTime>duration)return;
+  fadeDuration=duration;
+  syncPlayback();
+ }
+ const progress=min(1,nextVideo.currentTime/fadeDuration);
+ blend=progress*progress*(3-2*progress);
+ if(progress>=1){
+  releaseClip(localVideo);
+  localVideo=nextVideo;
+  nextVideo=null;
+  prepareNext();
+ }
+}
+$('chooseFile').onclick=()=>$('localFile').click();
+$('localFile').onchange=()=>{
+ const files=Array.from($('localFile').files);
+ if(!files.length)return;
+ $('localFile').value='';
+ filesByStep.set(state,files);
+ loadPlaylist(files);
+};
+function loadPlaylist(files){
+ releaseClip(localVideo);
+ releaseClip(nextVideo);
+ localVideo=nextVideo=null;
+ blend=fadeDuration=0;
+ playlist=files.slice();
+ queue=[];
+ paused=false;
+ $('fileWarning').textContent='';
+ if(!files.length){
+  $('fileStatus').textContent='Выберите один или несколько файлов';
+  $('pauseFile').disabled=true;
+  $('fadePanel').hidden=true;
+  $('playlistInfo').textContent='Случайный порядок · Повтор · Без звука';
+  return;
+ }
+ $('pauseFile').disabled=false;
+ localVideo=loadClip(takeFile());
+ nextVideo=null;
+ prepareNext();
+};
+$('pauseFile').onclick=()=>{paused=!paused;syncPlayback()};
+function syncVideoMode(){
+ const local=state.scene===21;
+ const active=state.scene===20||local;
+ $('youtube').hidden=state.scene!==20;
+ $('localPanel').hidden=!local;
+ $('paletteBox').hidden=active;
+ document.querySelectorAll('#flight .control').forEach(el=>el.hidden=active);
+ if(state.scene!==20&&sourceVideo.srcObject)stopVideo();
+ syncPlayback();
+}
+showStep();
+$('shareVideo').onclick=async()=>{
+ if(sourceVideo.srcObject){stopVideo();return}
+ if(!navigator.mediaDevices?.getDisplayMedia){
+  $('videoStatus').textContent='Откройте Orbit.html в Edge или Chrome с поддержкой трансляции вкладок.';return;
+ }
+ $('shareVideo').disabled=true;
+ try{
+  const stream=await navigator.mediaDevices.getDisplayMedia({
+   video:{displaySurface:'browser',frameRate:{ideal:60}},audio:false,
+   selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'
+  });
+  const track=stream.getVideoTracks()[0];
+  if(state.scene!==20||track.getSettings().displaySurface!=='browser'){
+   stream.getTracks().forEach(item=>item.stop());
+   stopVideo('Выберите вкладку с роликом, а не окно или экран.');return;
+  }
+  sourceVideo.srcObject=stream;
+  track.onended=()=>stopVideo();
+  await sourceVideo.play();
+  if(frozen())sourceVideo.pause();
+  $('shareVideo').textContent='Остановить трансляцию';
+  $('videoStatus').textContent='Вкладка подключена. Управление роликом — на YouTube.';
+ }catch(error){
+  stopVideo(error.name==='NotAllowedError'?'Вкладка не выбрана.':'Не удалось подключить вкладку. '+error.message);
+ }finally{$('shareVideo').disabled=false}
+};
+window.addEventListener('pagehide',()=>{stopVideo();projector?.close()});
+function halo(x,y,r,color,alpha){
+ if(!lights.has(color)){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const brush=c.getContext('2d'),g=brush.createRadialGradient(128,128,0,128,128,128);
+  g.addColorStop(0,color);g.addColorStop(1,color+'00');
+  brush.fillStyle=g;brush.fillRect(0,0,256,256);lights.set(color,c);
+ }
+ ctx.globalAlpha=alpha;ctx.drawImage(lights.get(color),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;
+}
+function tunnel(t){
+ const [,cold,mid,hot]=palettes[state.palette],warp=state.bend/100;
+ const x=warp*245*cos(.39*t),y=-warp*158*cos(.55*t);
+ ctx.globalCompositeOperation='lighter';
+ halo(x,y,560,mid,.28);halo(-520,200,510,cold,.13);halo(480,-210,470,hot,.19);
+ ctx.fillStyle='#fff';
+ for(const [a,d,s] of stars){
+  const u=(d+t*.022)%1,r=60+u*735;
+  ctx.globalAlpha=(.28+s*.7)*min(1,u*7);
+  ctx.fillRect(x+r*cos(a),y+r*sin(a),.6+1.5*s,.6+1.5*s);
+ }
+ ctx.globalAlpha=1;
+ const grad=ctx.createLinearGradient(x-310,y+170,x+310,y-170);
+ [cold,mid,hot].forEach((c,i)=>grad.addColorStop(i/2,c));
+ ctx.strokeStyle=grad;
+ // Project circular cross sections along a bending, twisting axis.
+ function point(a,u){
+  const r=64*exp(2.76*u),k=warp*sin(PI*u);
+  const angle=a+.09*t+warp*(1.85*u+.28*sin(5*u+t*.62));
+  const radius=r*(1+k*(.14*sin(3*angle+5*u+t*.8)+.065*cos(5*angle-t*.4)));
+  return [x*(1-u)+k*102*sin(4*u+.51*t)+radius*cos(angle),
+          y*(1-u)+k*78*cos(5*u+.61*t)+radius*sin(angle)];
+ }
+ const lines=14+Math.round(state.density*.36);
+ ctx.lineWidth=1.1;ctx.globalAlpha=.55;ctx.beginPath();
+ for(let i=0;i<lines;i++){
+  const a=i*tau/lines;
+  ctx.moveTo(...point(a,0));
+  for(let j=1;j<=96;j++)ctx.lineTo(...point(a,j/96));
+ }
+ ctx.stroke();
+ const count=10+Math.round(state.density*.26);
+ for(let i=0;i<count+1;i++){
+  const u=(i+t%1)/count;
+  ctx.globalAlpha=min(1,u*10)*.95;ctx.lineWidth=.85+2.6*u*u;
+  ctx.beginPath();
+  for(let j=0;j<192;j++)ctx.lineTo(...point(j*tau/192,u));
+  ctx.closePath();ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ halo(x,y,135,mid,.8);
+ ctx.globalCompositeOperation='source-over';
+ ctx.beginPath();ctx.arc(x,y,63,0,tau);ctx.fillStyle='#03010d';ctx.fill();
+ const rim=ctx.createLinearGradient(x-52,y+40,x+52,y-40);
+ rim.addColorStop(0,cold);rim.addColorStop(.38,'#391557');rim.addColorStop(.8,hot);rim.addColorStop(1,'#fff8df');
+ ctx.strokeStyle=rim;ctx.lineWidth=2.7;ctx.stroke();
+ ctx.globalCompositeOperation='lighter';
+ halo(x+49,y-40,49,hot,.85);halo(x+49,y-40,14,'#fffaff',1);
+ if(state.glow){
+  blur.drawImage(preview,0,0,320,180);
+  soft.drawImage(bloom,0,0,128,72);
+  ctx.globalAlpha=state.glow/155;
+  ctx.drawImage(bloom,-640,-360,1280,720);
+  ctx.globalAlpha=state.glow/260;
+  ctx.drawImage(haze,-640,-360,1280,720);
+ }
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+}
+const shaderCanvas=document.createElement('canvas');
+function createRenderer(){
+ const gl=shaderCanvas.getContext('webgl2',{alpha:false,antialias:false});
+ if(!gl)throw Error('WebGL 2 недоступен');
+ const program=gl.createProgram();
+ function compile(type,src){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,src);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ compile(gl.VERTEX_SHADER,`#version 300 es
+ void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`);
+ compile(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ uniform float t,bend,detail,light,height,caption;
+ uniform int scene;
+ uniform vec3 a,b,c;
+ out vec4 pixel;
+ mat2 rot(float v){return mat2(cos(v),sin(v),-sin(v),cos(v));}
+ float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+ }
+ float noise(vec2 p){
+  vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+ }
+ float ink(vec2 p){
+  float v=0.,w=.52;
+  for(int i=0;i<6;i++){
+   v+=w*noise(p);p=mat2(1.63,1.27,-1.27,1.63)*p+13.;w*=.5;
+  }
+  return v;
+ }
+ vec3 paint(vec2 p){
+  p=rot(-.43)*p;
+  vec2 q=p*(1.3+detail*1.6);
+  vec2 flow=vec2(ink(q+t*.09),ink(q+8.-t*.07))-.5;
+  q+=flow*(1.+bend*3.);
+  float f=ink(q+vec2(.1*t,0.));
+  float z=f+.18*p.x-.15*p.y;
+  float vein=abs(z-.52);
+  vec3 hue=mix(mix(.09*c,c,smoothstep(.04,.48,z)),mix(a,.08*a,smoothstep(.55,.95,z)),smoothstep(.495,.53,z));
+  hue=mix(hue,b,.5*exp(-vein*15.));
+  float edge=ink(q*3.5+f*7.);
+  return hue*(.22+1.4*edge*edge+light*.55)*smoothstep(.0,.018,vein)+vec3(1.,.68,.22)*pow(edge,5.)*3.;
+ }
+ vec3 ribbon(vec2 p){
+  p=rot(-.46)*p;
+  float y=p.y+bend*(.23*sin(2.6*p.x+.4*t)+.07*sin(5.*p.x-.45*t));
+  float u=y*(2.5+.65*sin(2.*p.x-.33*t));
+  float v=u+.15*sin(u*4.+p.x+.35*t)+.08*sin(u*8.-.2*t);
+  vec3 color=mix(c,mix(a,b,smoothstep(.1,.8,v)),smoothstep(-.7,.1,v));
+  float phase=v*(36.+detail*54.)+sin(7.*u+t*.6)+2.*p.x;
+  float str=sin(phase)*(1.-smoothstep(1.,3.,fwidth(phase)));
+  float fine=mix(noise(vec2(v*92.,p.x*.5-t*.35)),.5,smoothstep(.35,1.3,fwidth(v)*92.));
+  return color*(.5+fine*.6+.28*str)*exp(-2.*v*v)
+   +light*vec3(.9,.95,1.)*(pow(fine,6.)+exp(-90.*pow(abs(v+.15),2.)))*exp(-v*v);
+ }
+ vec3 room(vec2 p){
+  p=rot(.13*t)*p;
+  p+=bend*vec2(.45*cos(.45*t+p.y),.36*sin(.35*t+p.x));
+  float r=max(max(abs(p.x),abs(p.y)),.001);
+  vec2 wall=vec2((abs(p.x)>abs(p.y)?p.y:p.x)/r,log(r)*1.45-.18*t);
+  wall.x+=bend*.36*sin(wall.y*.75+.55*t)*(1.-wall.x*wall.x);
+  vec2 uv=wall*floor(3.5+detail*6.)+vec2(.5,0.);
+  vec2 grid=sin(3.141593*uv)/max(fwidth(uv)*3.14,vec2(.001));
+  float tile=.5+.5*clamp(grid.x,-1.,1.)*clamp(grid.y,-1.,1.);
+  vec3 white=mix(vec3(1.),mix(a,c,.5+.5*p.x/r),.25);
+  return mix(.055*b,white,tile)*smoothstep(.025,.85,r)*(.38+.55*light)*(.98-.35*abs(wall.x));
+ }
+ vec3 portal(vec2 p){
+  p=rot(.15*bend*sin(t*.4))*p;
+  float d=max(-p.y*2.,abs(p.x)*1.732+p.y);
+  float radius=max(length(p),.001);
+  float z=log(radius)*3.-t;
+  float angle=atan(p.y,p.x)/6.283185+.5;
+  vec2 uv=vec2(angle*floor(60.+detail*128.),z);
+  float seed=hash(floor(uv));
+  vec2 cell=abs(fract(uv)-.5);
+  float spark=exp(-dot(cell*vec2(14.,6.),cell*vec2(14.,6.)))*step(.64,seed);
+  vec3 red=mix(c,vec3(1.,.015,.035),.72);
+  vec3 result=mix(b,mix(a,vec3(1.,.46,.06),.8),seed)*spark*2.*smoothstep(.35,1.4,radius);
+  float u=log(max(.001,d))*2.-.72*t;
+  float line=abs(fract(u)-.5);
+  result+=red*(.9*exp(-line*55.)+.18*exp(-line*7.))*smoothstep(.15,1.65,d);
+  float edge=abs(d-.88-.045*sin(t));
+  result+=red*(1.6*exp(-edge*65.)+light*.75*exp(-edge*8.));
+  result+=vec3(1.,.62,.8)*(1.-smoothstep(.003,.014,edge));
+  return result;
+ }
+ vec3 chrome(vec2 p){
+  vec2 q=rot(.16*sin(.26*t))*p;
+  q.y+=.16*sin(q.x*2.7+.35*t);
+  vec2 flow=sin(q.yx*3.+vec2(.31,-.23)*t+sin(2.2*q));
+  q+=bend*.24*flow;
+  vec2 uv=q*vec2(.69,1.56);
+  float field=1.-dot(uv,uv)+.13*sin(5.*q.x- .43*t)*cos(4.*q.y+.21*t);
+  float h=sqrt(max(field,.00001))+.085*sin((4.+detail*5.)*q.x+.39*t+flow.x*2.)*cos(5.*q.y-.31*t);
+  vec3 n=normalize(vec3(-dFdx(h),-dFdy(h),2.6/height));
+  vec3 r=reflect(vec3(0.,0.,-1.),n);
+  float v=r.y+.26*sin(4.*r.x+.34*t)+.18*r.z;
+  vec3 hue=mix(a,c,smoothstep(-.55,.55,r.x));
+  float band=abs(v+.25);
+  vec3 metal=hue*(.05+1.35*exp(-band*6.))
+    +b*(.55+.45*r.z)*exp(-abs(v-.33)*8.);
+  metal+=mix(hue,vec3(1.),.85)*smoothstep(.48,.53,v)*(1.-smoothstep(.62,.95,v));
+  metal+=a*exp(-abs(r.x+.7+r.z*.26)*32.);
+  metal+=vec3(1.)*pow(max(0.,dot(r,normalize(vec3(.4,.1,.8)))),48.)*1.6;
+  metal+=hue*pow(1.-n.z,3.);
+  float aa=max(fwidth(field),.001);
+  vec3 sky=.08*b*exp(-abs(field)*4.);
+  return mix(sky,metal*(.6+light),smoothstep(-aa,aa,field))
+    *(1.-caption*.54*exp(-10.*p.y*p.y-1.1*p.x*p.x));
+ }
+ vec3 horizon(vec2 p){
+  float water=max(0.,-p.y-.34);
+  vec2 q=vec2(p.x,abs(p.y+.34)-.34);
+  float wave=noise(vec2(p.x*11.,water*155.-t*1.15))-.5;
+  q+=water*vec2(.21*wave,.19*wave+.038*sin(95.*water+t));
+  vec2 sky=q*vec2(1.4,2.4)+vec2(.045*t,0.);
+  float mist=ink(sky);
+  vec3 col=b*(.03+.23*mist*mist)+a*.12*exp(-abs(q.y+.12)*3.);
+  vec2 star=q*100.;
+  float seed=hash(floor(star));
+  col+=smoothstep(.974-.025*detail,1.,seed)*exp(-26.*dot(fract(star)-.5,fract(star)-.5))
+       *(.6+.4*sin(90.*seed+t*.55));
+  vec2 d=q-vec2(0.,.39);
+  float opening=1.-caption;
+  float radius=.4+.09*opening+.015*sin(.42*t);
+  d.y*=1.+.33*caption;
+  float r=length(d),angle=atan(d.y,d.x);
+  vec3 hue=mix(a,c,smoothstep(-.48,.48,d.x));
+  vec3 glow=hue*.36*exp(-abs(r-radius)*11.);
+  for(int i=0;i<6;i++){
+   float k=float(i);
+   float arc=radius*(.72+.102*k)+bend*.018*sin(3.*angle+t*.47+k);
+   float mask=smoothstep(-.6,.15,cos(angle*(2.+mod(k,3.))+t*(.22+.07*k)+k*5.));
+   float dist=abs(r-arc);
+   glow+=(hue+.45)*mask*(exp(-dist*320.)+.19*exp(-dist*43.));
+  }
+  float rays=pow(.5+.5*cos(angle*floor(85.+detail*120.)+t*.6),8.);
+  glow+=hue*rays*exp(-abs(r-radius)*15.)*.74;
+  glow+=(hue+.35)*exp(-r*13.)*2.;
+  float beam=abs(abs(d.x)-max(0.,-d.y)*(.31+bend*.23));
+  glow+=hue*smoothstep(0.,.32,-d.y)*(.8*exp(-beam*28.)+.35*exp(-beam*6.));
+  col+=glow*(.35+light*1.2);
+  for(int i=0;i<3;i++){
+   float k=float(i);
+   float ridge=ink(vec2(q.x*(2.+k)+k*21.+t*.008*(1.+k),k+2.));
+   float peak=-.29-k*.12+(.19+.76*ridge)*smoothstep(.12,1.72,abs(q.x));
+   col=mix(col,(a*.12+b*.21)*(.45+ridge)/(1.+k*2.),1.-smoothstep(peak-.004,peak+.004,q.y));
+  }
+  col+=hue*.12*exp(-abs(q.y+.31)*12.);
+  return col*mix(1.,.51+wave*.68,smoothstep(0.,.015,water));
+ }
+ vec3 silk(vec2 p){
+  vec2 q=rot(.52)*p;
+  float phase=t*.29;
+  float fold=q.x+.37*sin(2.4*q.y+phase+q.x)+bend*.52*sin(2.8*q.x-q.y-phase*.7);
+  float u=fold*(5.+7.*detail)+1.4*cos(q.y*2.+fold*2.+phase);
+  float slope=sin(u)+.32*sin(2.*u+.8*q.y+phase);
+  float shine=pow(max(0.,1.-abs(slope-.37)),4.);
+  float satin=.5+.5*cos(u-.7);
+  vec3 tone=mix(b,mix(a,c,.5+.5*sin(fold*2.+phase)),satin);
+  float weave=.95+.05*sin(255.*fold+phase);
+  return (tone*(.055+.67*satin*satin)+mix(tone,vec3(1.),.55)*shine*light)*weave
+         *(.75+.25*cos(q.y*2.-phase))*(1.-.3*caption*exp(-5.*dot(p,p)));
+ }
+ vec3 aurora(vec2 p){
+  vec2 sky=p*110.;
+  float seed=hash(floor(sky));
+  vec2 cell=fract(sky)-.5;
+  vec3 col=vec3(.012,.025,.065)+.09*b*exp(-2.*abs(p.y+.32));
+  col+=smoothstep(.963,1.,seed)*exp(-25.*dot(cell,cell))*(.6+.4*sin(seed*100.+t*.42));
+  for(int i=0;i<3;i++){
+   float k=float(i);
+   float x=p.x+.13*p.y+.24*k+.12*t;
+   float edge=.16-k*.29+bend*(.35*sin(2.3*x+.2*t+k)+.14*sin(5.*x-.47*t));
+   float y=p.y-edge;
+   float rays=noise(vec2((x-.1*y)*(32.+detail*94.),k+t*.43));
+   float veil=smoothstep(-.075,.035,y)*exp(-max(0.,y)*(3.+k))*(.35+.85*rays);
+   vec3 tint=mix(i==0?c:i==1?b:a,b,smoothstep(.04,.54,y));
+   col+=tint*(veil+.19*exp(-abs(y)*36.))*(.36+light);
+  }
+  return col;
+ }
+ void main(){
+  vec2 p=gl_FragCoord.xy*2./height-vec2(1.7777778,1.);
+  vec3 col;
+  if(scene==1)col=portal(p);
+  else if(scene==2)col=paint(p);
+  else if(scene==5)col=ribbon(p);
+  else if(scene==9)col=chrome(p);
+  else if(scene==12)col=horizon(p);
+  else if(scene==13)col=silk(p);
+  else if(scene==14)col=aurora(p);
+  else col=room(p);
+  pixel=vec4(col+vec3(.008,.005,.021),1.);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const loc={};
+ for(const key of 't bend detail light height scene a b c caption'.split(' '))loc[key]=gl.getUniformLocation(program,key);
+ return (t,opacity)=>{
+  gl.uniform1f(loc.caption,opacity);
+  const w=state.scene===2?1280:preview.width;
+  if(shaderCanvas.width!==w){
+   shaderCanvas.width=w;shaderCanvas.height=w*9/16;gl.viewport(0,0,w,shaderCanvas.height);
+  }
+  gl.uniform1i(loc.scene,state.scene);gl.uniform1f(loc.height,shaderCanvas.height);
+  gl.uniform1f(loc.t,t);gl.uniform1f(loc.bend,state.bend/100);
+  gl.uniform1f(loc.detail,state.density/100);gl.uniform1f(loc.light,state.glow/100);
+  const colors=scenePalette(state.palette).slice(1);
+  colors.forEach((hex,i)=>gl.uniform3fv(loc['abc'[i]],hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255)));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  ctx.drawImage(shaderCanvas,-640,-360,1280,720);
+ };
+}
+let renderGPU;
+function drawClip(video,alpha=1){
+ if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight||video.error)return;
+ const scale=min(1280/video.videoWidth,720/video.videoHeight);
+ const w=video.videoWidth*scale,h=video.videoHeight*scale;
+ ctx.save();
+ ctx.globalAlpha=alpha;
+ // Fade the letterbox bars too when the two aspect ratios differ.
+ if(w<1280||h<720){
+  ctx.fillStyle='#03020b';
+  ctx.beginPath();
+  ctx.rect(-640,-360,1280,720);
+  ctx.rect(-w/2,-h/2,w,h);
+  ctx.fill('evenodd');
+ }
+ ctx.drawImage(video,-w/2,-h/2,w,h);
+ ctx.restore();
+}
+function background(t,opacity){
+ if(state.scene===20)return drawClip(sourceVideo);
+ if(state.scene===21){
+  drawClip(localVideo);
+  if(blend)drawClip(nextVideo,blend);
+  return;
+ }
+ if(state.scene===0)return tunnel(t);
+ try{
+  renderGPU??=createRenderer();
+  renderGPU(t,opacity);
+ }catch(error){
+  $('notice').textContent='Включён исходный тоннель. '+error.message;
+  $('scene').value='0';state.scene=0;tunnel(t);
+ }
+}
+function captionFrame(t){
+ const on=60*state.visible/100,phase=(t+on/2)%60;
+ const fade=min(1.6,on*.25,(60-on)*.25);
+ const opacity=on===60?1:on===0?0:max(0,min(1,phase/fade,(on-phase)/fade));
+ return {name:state.text,opacity:state.text?opacity:0};
+}
+function title(t,{name,opacity}){
+ if(!opacity)return;
+ ctx.save();
+ ctx.globalAlpha=opacity;
+ const drift=state.drift/100;
+ const pulse=state.motion==='pulse'?1+.18*drift*sin(t*2.1):1;
+ const scale=(.3+state.size*.011)*pulse;
+ ctx.font='900 100px "'+state.font+'", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.letterSpacing='10px';
+ const fit=min(scale,1100/max(1,ctx.measureText(name).width));
+ const dx=min(165,(1170-ctx.measureText(name).width*fit)/2);
+ if(state.motion==='float')ctx.translate(dx*sin(.24*t)*drift,125*sin(.33*t+.6)*drift);
+ ctx.scale(fit,fit);
+ ctx.shadowColor='#030015';ctx.shadowBlur=22*preview.width/1280;
+ ctx.fillStyle=state.textColor;
+ if(state.motion==='shine'&&drift){
+  const width=ctx.measureText(name).width;
+  const x=((t%5)/5-.5)*(width+500);
+  const sheen=ctx.createLinearGradient(x-145,40,x+145,-40);
+  const base=state.textColor;
+  const dim='color-mix(in srgb, '+base+' '+(100-45*drift)+'%, black)';
+  sheen.addColorStop(0,base);
+  sheen.addColorStop(.24,dim);
+  sheen.addColorStop(.5,'color-mix(in srgb, '+base+', white '+(100*drift)+'%)');
+  sheen.addColorStop(.76,dim);
+  sheen.addColorStop(1,base);
+  ctx.fillStyle=sheen;
+ }
+ if(state.motion==='focus'){
+  const amount=drift*Math.max(0,1-t/Math.min(1.5,state.duration*.5));
+  if(amount>0)ctx.filter='blur('+(amount*18*preview.width/1280)+'px)';
+ }
+ ctx.fillText(name,0,0);
+ ctx.restore();
+}
+function draw(){
+ const now=performance.now();
+ if(projector?.closed){
+  projector=output=null;$('status').textContent='ПРОСМОТР';$('notice').textContent='';
+ }
+ const w=output||document.fullscreenElement?1920:1280;
+ if(preview.width!==w){preview.width=w;preview.height=w*9/16}
+ const elapsed=scenarioTime(now);
+ showProgress(elapsed,now);
+ if(!frozen())travel+=min(.1,(now-last)/1000)*state.speed*.045;
+ last=now;
+ const s=w/1280;
+ ctx.setTransform(s,0,0,s,w/2,360*s);
+ ctx.fillStyle=blackout?'black':'#03020b';ctx.fillRect(-640,-360,1280,720);
+ if(state.scene===21&&!frozen())advancePlaylist();
+ if(!blackout){
+  const caption=captionFrame(elapsed);
+  background(travel,caption.opacity);
+  if(state.transparency<100){
+   ctx.save();
+   ctx.globalAlpha=1-state.transparency/100;
+   ctx.fillStyle=state.shadeColor;
+   ctx.fillRect(-640,-360,1280,720);
+   ctx.restore();
+  }
+  title(elapsed,caption);
+ }
+ if(output)output.drawImage(preview,0,0);
+ scheduleFrame();
+}
+// Keep the visible window in charge even if the other one is minimized.
+let frameId,host;
+function scheduleFrame(){
+ host=output&&!projector.closed&&!projector.document.hidden?projector:window;
+ frameId=host.requestAnimationFrame(draw);
+}
+setInterval(()=>{
+ if(host.closed||host.document.hidden){
+  if(!host.closed)host.cancelAnimationFrame(frameId);
+  scheduleFrame();
+ }
+},250);
+scheduleFrame();
+</script>
+</html>
