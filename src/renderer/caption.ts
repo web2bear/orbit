@@ -10,7 +10,10 @@ export function captionFrame(state: Step, t: number) {
       : on === 0
         ? 0
         : max(0, min(1, phase / fade, (on - phase) / fade));
-  return { name: state.text, opacity: state.text ? opacity : 0 };
+  return {
+    name: state.text,
+    opacity: state.text ? opacity * (1 - state.textTransparency / 100) : 0,
+  };
 }
 export function title(
   ctx: CanvasRenderingContext2D,
@@ -27,7 +30,7 @@ export function title(
   ctx.font = '900 100px "' + state.font + '", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.letterSpacing = "10px";
+  ctx.letterSpacing = state.letterSpacing + "px";
   const fit = min(scale, 1100 / max(1, ctx.measureText(name).width));
   const dx = min(165, (1170 - ctx.measureText(name).width * fit) / 2);
   if (state.motion === "float")

@@ -30,7 +30,10 @@ async function readProject(path: string): Promise<OpenResult> {
     throw Error("Неизвестный формат или некорректные данные проекта ORBIT.");
   const project = parsed.data;
   const missing: string[] = [];
-  for (const file of new Set(project.steps.flatMap((step) => step.videos))) {
+  const files = project.steps.flatMap(({ videos, logo }) =>
+    logo ? [...videos, logo] : videos,
+  );
+  for (const file of new Set(files)) {
     if (
       !(await stat(file).then(
         (s) => s.isFile(),

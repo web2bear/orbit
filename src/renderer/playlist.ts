@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, localFileUrl } from "./dom";
 import type { Step } from "../project";
 export function createPlaylist(
   getStep: () => Step,
@@ -51,15 +51,7 @@ export function createPlaylist(
       )
         skipClip(video);
     };
-    video.src =
-      "file:///" +
-      file.slice(0, 2) +
-      "/" +
-      file
-        .slice(3)
-        .split(/[\\\\/]/)
-        .map(encodeURIComponent)
-        .join("/");
+    video.src = localFileUrl(file);
     return video;
   }
   function releaseClip(video: Clip | null) {

@@ -1,3 +1,8 @@
+export function localFileUrl(file: string) {
+  const parts = file.slice(3).split(/[\\/]/).map(encodeURIComponent);
+  return "file:///" + file.slice(0, 2) + "/" + parts.join("/");
+}
+
 type Tags = {
   repeat: HTMLInputElement;
   hours: HTMLInputElement;
@@ -7,6 +12,10 @@ type Tags = {
   textColor: HTMLInputElement;
   shadeColor: HTMLInputElement;
   localFile: HTMLInputElement;
+  logoFile: HTMLInputElement;
+  logoX: HTMLInputElement;
+  logoY: HTMLInputElement;
+  logoSize: HTMLInputElement;
   fadeTime: HTMLInputElement;
   videoUrl: HTMLInputElement;
   drift: HTMLInputElement;

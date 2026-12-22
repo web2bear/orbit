@@ -83,9 +83,9 @@ export function createDocuments(apply: (project: Project) => void) {
         next = result.project;
         path = result.path;
         $("projectMessage").textContent = result.missing.length
-          ? "Не найдено видео: " +
+          ? "Не найдено файлов: " +
             result.missing.length +
-            ". Выберите файлы заново в настройках фона. " +
+            ". Выберите их заново в соответствующем слое. " +
             result.missing.slice(0, 3).join(" · ")
           : "";
       }

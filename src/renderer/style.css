@@ -202,6 +202,19 @@ input::-webkit-slider-thumb {
 .control:last-child input {
   margin-bottom: 7px;
 }
+#logoLayer [hidden] {
+  display: none;
+}
+#logoStatus:not(:empty) {
+  display: block;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+#logoControls small {
+  display: block;
+  margin: 6px 0 16px;
+}
 #colors {
   display: flex;
   gap: 12px;
