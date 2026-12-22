@@ -5,8 +5,9 @@ import {
   type Transport,
 } from "./timeline";
 import { $ } from "./dom";
-import { styleDefaults, makeStep, type Step } from "../project";
+import { styleDefaults, makeStep, spacingRange, type Step } from "../project";
 import { createPlaylist } from "./playlist";
+import { createLogo } from "./logo";
 import { createTunnel } from "./tunnel";
 import { createRenderer } from "./webgl";
 import { captionFrame, title } from "./caption";
@@ -46,11 +47,20 @@ function controls(group: string, items: [Numeric, string][]) {
       '" type="range">';
     $(group).append(box);
     const input = $(key) as HTMLInputElement;
+    const spacing = key === "letterSpacing";
+    if (spacing) {
+      input.min = String(spacingRange.min);
+      input.max = String(spacingRange.max);
+    }
     input.value = String(state[key]);
     input.oninput = (event) => {
       state[key] = +input.value;
-      input.style.setProperty("--pct", input.value + "%");
-      box.querySelector("output")!.value = input.value + "%";
+      const low = +input.min,
+        high = +(input.max || 100);
+      const progress = (100 * (+input.value - low)) / (high - low);
+      input.style.setProperty("--pct", progress + "%");
+      box.querySelector("output")!.value =
+        input.value + (spacing ? " пикс." : "%");
       if (event.isTrusted) save();
     };
   }
@@ -78,8 +88,17 @@ $("shadeColor").oninput = () => {
   save();
 };
 controls("shade", [["transparency", "Прозрачность слоя"]]);
+controls("logoControls", [
+  ["logoSize", "Размер"],
+  ["logoX", "По горизонтали"],
+  ["logoY", "По вертикали"],
+]);
+$("logoSize").min = "1";
+$("logoX").step = $("logoY").step = "0.01";
 controls("letters", [
   ["size", "Размер"],
+  ["letterSpacing", "Межбуквенный интервал"],
+  ["textTransparency", "Прозрачность текста"],
   ["drift", "Амплитуда движения"],
   ["visible", "Время на экране"],
 ]);
@@ -168,6 +187,7 @@ function showStep() {
     input.dispatchEvent(new Event("input"));
   }
   showMotion();
+  logo.sync();
   syncVideoMode();
   palette(state.palette);
   renderSteps();
@@ -426,6 +446,7 @@ function stopVideo(message = "Трансляция остановлена") {
   $("shareVideo").textContent = "2. Выбрать окно";
   $("videoStatus").textContent = message;
 }
+const logo = createLogo(() => state, save);
 const media = createPlaylist(() => state, frozen, save);
 const { syncPlayback, advancePlaylist, loadPlaylist } = media;
 function syncVideoMode() {
@@ -561,6 +582,7 @@ function draw() {
       ctx.fillRect(-640, -360, 1280, 720);
       ctx.restore();
     }
+    logo.draw(ctx);
     title(ctx, state, elapsed, caption);
   }
   if (output) output.drawImage(preview, 0, 0);

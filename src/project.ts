@@ -7,7 +7,20 @@ const path = z
   .regex(
     /^[A-Za-z]:[\\/][^<>:"|?*\x00]+\.(mp4|mov|m4v|webm|mkv|avi|mpeg|mpg|ogv|wmv|ts|m2ts|3gp|flv|av1|ogg)$/i,
   );
+export const logoPath = z
+  .string()
+  .max(32767)
+  .regex(
+    /^[A-Za-z]:[\\/][^<>:"|?*\x00]+\.(png|jpe?g|jfif|svg|webp|gif|bmp|avif|ico)$/i,
+  );
+const logoDefaults = { logoX: 95, logoY: 5, logoSize: 20 };
+export const spacingRange = { min: -10, max: 60 };
+const textDefaults = { letterSpacing: 10, textTransparency: 0, visible: 100 };
 export const StepSchema = z.object({
+  logo: logoPath.or(z.literal("")).default(""),
+  logoX: percent.default(logoDefaults.logoX),
+  logoY: percent.default(logoDefaults.logoY),
+  logoSize: percent.min(1).default(logoDefaults.logoSize),
   text: z.string().max(160),
   duration: z.number().int().min(1).max(359999),
   textColor: color,
@@ -24,7 +37,13 @@ export const StepSchema = z.object({
   motion: z.enum(["float", "still", "pulse", "focus", "shine"]),
   size: percent,
   drift: percent,
-  visible: percent,
+  visible: percent.default(textDefaults.visible),
+  letterSpacing: z
+    .number()
+    .min(spacingRange.min)
+    .max(spacingRange.max)
+    .default(textDefaults.letterSpacing),
+  textTransparency: percent.default(textDefaults.textTransparency),
   shadeColor: color,
   transparency: percent,
   scene: z
@@ -52,13 +71,14 @@ export const ProjectSchema = z
 export type Project = z.infer<typeof ProjectSchema>;
 export type Step = z.infer<typeof StepSchema>;
 export const styleDefaults = {
+  ...logoDefaults,
   speed: 55,
   bend: 65,
   density: 48,
   glow: 75,
   size: 68,
   drift: 44,
-  visible: 90,
+  ...textDefaults,
   palette: 0,
   shadeColor: "#000000",
   transparency: 75,
@@ -70,6 +90,7 @@ export const styleDefaults = {
 export function makeStep(text: string, scene = 1): Step {
   return {
     ...styleDefaults,
+    logo: "",
     text,
     scene,
     duration: 60,

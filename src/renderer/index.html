@@ -51,12 +51,24 @@
     <option value="shine">Световой блик</option><option value="focus">В фокусе</option>
    </select></label>
   </div>
+  <div id="logoLayer">
+   <h3>02　Логотип</h3>
+   <input type="file" id="logoFile" accept=".png,.jpg,.jpeg,.jfif,.svg,.webp,.gif,.bmp,.avif,.ico" hidden>
+   <div class="actions">
+    <button id="chooseLogo">Выбрать изображение</button>
+    <button id="removeLogo" hidden>Удалить</button>
+   </div>
+   <small id="logoStatus" role="status"></small>
+   <div id="logoControls" hidden>
+    <small>Перетащите изображение мышью в окне просмотра.</small>
+   </div>
+  </div>
   <div id="shade">
-   <div class="row" style="margin-bottom:16px"><h3 style="margin:0">02　Затемнение</h3>
+   <div class="row" style="margin-bottom:16px"><h3 style="margin:0">03　Затемнение</h3>
     <label>Цвет<input type="color" id="shadeColor" style="padding:2px;width:46px;height:32px;cursor:pointer"></label>
    </div>
   </div>
-  <div><h3 style="margin:0">03　Фон</h3><div id="paletteBox" style="margin-top:16px"><div class="row"><span id="palette"></span></div><div id="colors"></div></div></div>
+  <div><h3 style="margin:0">04　Фон</h3><div id="paletteBox" style="margin-top:16px"><div class="row"><span id="palette"></span></div><div id="colors"></div></div></div>
   <div id="flight"><label style="margin-bottom:20px">Фон<select id="scene">
    <option value="0">Космический тоннель</option>
    <option value="1">Красный треугольник</option>
