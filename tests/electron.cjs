@@ -18,11 +18,16 @@ async function launch(args = []) {
     executablePath: packaged
       ? path.resolve("release/Orbit/Orbit.exe")
       : require("electron"),
-    args: [...(packaged ? [] : ["."]), "--user-data-dir=" + tmp, ...args],
-    timeout: 15000,
+    args: [
+      ...(packaged ? [] : ["."]),
+      ...(process.env.GITHUB_ACTIONS ? ["--enable-unsafe-swiftshader"] : []),
+      "--user-data-dir=" + tmp,
+      ...args,
+    ],
+    timeout: 30000,
   });
   const p = await app.firstWindow();
-  p.setDefaultTimeout(6000);
+  p.setDefaultTimeout(process.env.GITHUB_ACTIONS ? 20000 : 6000);
   p.on("pageerror", (e) => {
     errors.push(e.message);
     console.log(e.message);
